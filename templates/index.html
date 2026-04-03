@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prediksi Tenaga Kerja — Jawa Barat</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --bg: #F5F2EC;
+            --surface: #FFFEF9;
+            --border: #E0DAD0;
+            --ink: #1A1714;
+            --ink-soft: #6B6459;
+            --ink-faint: #AFA99F;
+            --accent: #2A5F4E;
+            --gold: #B8860B;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background: var(--bg);
+            color: var(--ink);
+        }
+
+        header {
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            padding: 20px 60px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .hero {
+            padding: 60px;
+        }
+
+        .hero-title {
+            font-family: 'DM Serif Display', serif;
+            font-size: 52px;
+            line-height: 1.1;
+        }
+
+        .hero-title em {
+            color: var(--accent);
+            font-style: italic;
+        }
+
+        .hero-desc {
+            margin-top: 20px;
+            max-width: 550px;
+            color: var(--ink-soft);
+            line-height: 1.6;
+            font-size: 18px;
+        }
+
+        .main {
+            max-width: 1100px;
+            margin: auto;
+            padding: 0 60px 60px;
+            display: grid;
+            grid-template-columns: 340px 1fr;
+            gap: 28px;
+        }
+
+        .panel, .chart-panel {
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 24px;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            margin-top: 8px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 14px;
+            background: var(--accent);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            margin-top: 15px;
+            cursor: pointer;
+            font-size: 15px;
+        }
+
+        .chart-wrap {
+            height: 350px;
+        }
+
+        footer {
+            text-align: center;
+            padding: 30px;
+            color: var(--ink-faint);
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h2>Prediksi Tenaga Kerja</h2>
+    <div>Model Regresi Linear</div>
+</header>
+
+<div class="hero">
+    <p>Alat Prediksi Tenaga Kerja</p>
+    <h1 class="hero-title">
+        Prediksi jumlah <br>
+        <em>penduduk bekerja</em><br>
+        di Jawa Barat
+    </h1>
+    <p class="hero-desc">
+        Berdasarkan data historis dari Dinas Tenaga Kerja dan Transmigrasi Jawa Barat.
+        Masukkan tahun untuk melihat hasil prediksi menggunakan metode regresi linear.
+    </p>
+</div>
+
+<div class="main">
+    <div class="panel">
+        <h3>Input Prediksi</h3>
+        <br>
+        <form method="POST">
+            <label>Tahun</label>
+            <input type="number"
+                   name="tahun"
+                   placeholder="contoh: 2030"
+                   value="{{ tahun_input if tahun_input else '' }}">
+            <button class="btn" type="submit">Prediksi Sekarang</button>
+        </form>
+
+        {% if hasil %}
+        <br>
+        <h3>Hasil Prediksi</h3>
+        <p>Tahun {{ tahun_input }}</p>
+        <h1>{{ "{:,}".format(hasil) }}</h1>
+        <p>orang bekerja</p>
+        {% endif %}
+    </div>
+
+    <div class="chart-panel">
+        <h3>Grafik Tren dan Prediksi</h3>
+        <br>
+        <div class="chart-wrap">
+            <canvas id="myChart"></canvas>
+        </div>
+    </div>
+</div>
+
+<footer>
+    Sumber: Open Data Jabar · Prediksi Tenaga Kerja v1.0
+</footer>
+
+<script>
+    const tahunRaw = JSON.parse('{{ tahun_list | tojson | safe }}');
+    const jumlahRaw = JSON.parse('{{ jumlah_list | tojson | safe }}');
+    const tahunInput = JSON.parse('{{ (tahun_input if tahun_input else none) | tojson | safe }}');
+
+    const allLabels = [...new Set(tahunRaw)].sort((a, b) => a - b);
+
+    let historicalData = [];
+    let predictionData = [];
+
+    for (let i = 0; i < allLabels.length; i++) {
+        const label = allLabels[i];
+        const index = tahunRaw.indexOf(label);
+
+        if (label === tahunInput) {
+            historicalData.push(null);
+            predictionData.push(jumlahRaw[index]);
+        } else {
+            historicalData.push(jumlahRaw[index]);
+            predictionData.push(null);
+        }
+    }
+
+    const ctx = document.getElementById("myChart").getContext("2d");
+
+    new Chart(ctx, {
+        type: "line",
+        data: {
+            labels: allLabels,
+            datasets: [
+                {
+                    label: "Data Asli",
+                    data: historicalData,
+                    borderColor: "#2A5F4E",
+                    borderWidth: 3,
+                    tension: 0.3,
+                    fill: false
+                },
+                {
+                    label: "Prediksi",
+                    data: predictionData,
+                    borderColor: "#B8860B",
+                    borderWidth: 3,
+                    borderDash: [6, 4],
+                    fill: false
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false
+        }
+    });
+</script>
+
+</body>
+</html>
+```
